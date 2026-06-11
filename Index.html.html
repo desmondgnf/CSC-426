@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CSC426 Assignment 1</title>
+<style>
+body {
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 14px;
+  background-color: white;
+  color: black;
+  padding: 15px;
+}
+h2 {
+  font-size: 16px;
+  margin-top: 0;
+  padding-bottom: 6px;
+  border-bottom: 2px solid black;
+}
+.outer {
+  display: flex;
+  gap: 30px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.section {
+  border: 1px solid #ccc;
+  padding: 15px;
+  width: 300px;
+}
+.title-bar {
+  background: black;
+  color: white;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+#screen {
+  background: #f9f9f9;
+  border: 1px solid #999;
+  padding: 8px 10px;
+  font-size: 24px;
+  text-align: right;
+  height: 45px;
+  overflow: hidden;
+  margin-bottom: 8px;
+  word-break: break-all;
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.cb {
+  padding: 11px;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: Verdana, sans-serif;
+  border: 1px solid #aaa;
+  background: #fff;
+}
+.cb:hover { background: #f0f0f0; }
+.cb.op-btn { background: #efefef; }
+.cb.clear-btn { background: #e0e0e0; font-weight: bold; }
+.cb.equals-btn { background: black; color: white; grid-column: span 2; font-size: 16px; }
+.lf { margin-bottom: 10px; }
+.lf label { display: inline-block; width: 90px; vertical-align: top; padding-top: 8px; }
+.lf input { width: 180px; padding: 7px 8px; border: 1px solid #aaa; font-family: Verdana, sans-serif; font-size: 13px; }
+.lf input:focus { border-color: #333; outline: none; box-shadow: none; }
+.lerr { color: red; font-size: 11px; margin-left: 92px; display: none; margin-top: 3px; }
+.lerr.show { display: block; }
+.lbtn { margin-top: 14px; margin-left: 92px; }
+.lbtn button {
+  padding: 8px 20px;
+  font-family: Verdana, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid #333;
+  margin-right: 8px;
+}
+.lbtn .sub { background: #111; color: white; }
+.msg-box {
+  margin-top: 12px;
+  margin-left: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  border: 1px solid #999;
+  display: none;
+}
+.msg-box.success-msg { background: #f5f5f5; }
+.msg-box.error-msg { background: #fff5f5; color: darkred; border-color: #ccc; }
+</style>
+</head>
+<body>
+
+<div class="title-bar">CSC426 - Practical Work (2024/2025)</div>
+
+<div class="outer">
+  <div class="section">
+    <h2>Calculator App</h2>
+    <div id="screen">0</div>
+    <div class="calc-grid">
+      <button class="cb clear-btn" onclick="clr()">C</button>
+      <button class="cb op-btn" onclick="aop('%')">%</button>
+      <button class="cb op-btn" onclick="aop('^')">^</button>
+      <button class="cb op-btn" onclick="aop('/')">/</button>
+      <button class="cb" onclick="adn('7')">7</button>
+      <button class="cb" onclick="adn('8')">8</button>
+      <button class="cb" onclick="adn('9')">9</button>
+      <button class="cb op-btn" onclick="aop('*')">*</button>
+      <button class="cb" onclick="adn('4')">4</button>
+      <button class="cb" onclick="adn('5')">5</button>
+      <button class="cb" onclick="adn('6')">6</button>
+      <button class="cb op-btn" onclick="aop('-')">-</button>
+      <button class="cb" onclick="adn('1')">1</button>
+      <button class="cb" onclick="adn('2')">2</button>
+      <button class="cb" onclick="adn('3')">3</button>
+      <button class="cb op-btn" onclick="aop('+')">+</button>
+      <button class="cb" onclick="adn('0')">0</button>
+      <button class="cb" onclick="adn('.')">.</button>
+      <button class="cb equals-btn" onclick="calc()">=</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Login Form</h2>
+    <div class="lf">
+      <label for="uid">Username:</label>
+      <input type="text" id="uid" autocomplete="off">
+      <div class="lerr" id="uid-e">Username is required.</div>
+    </div>
+    <div class="lf">
+      <label for="pwd">Password:</label>
+      <input type="password" id="pwd">
+      <div class="lerr" id="pwd-e">Min. 6 characters needed.</div>
+    </div>
+    <div class="lbtn">
+      <button class="sub" onclick="doLog()">Submit</button>
+      <button onclick="doRst()">Reset</button>
+    </div>
+    <div class="msg-box" id="mb"></div>
+  </div>
+</div>
+
+<script>
+var expr = '';
+var done = false;
+
+function updScr(v) {
+  document.getElementById('screen').textContent = v === '' ? '0' : v;
+}
+
+function adn(n) {
+  if (done) { expr = ''; done = false; }
+  if (n === '.' && expr.split(/[+\-*/%^]/).pop().indexOf('.') !== -1) return;
+  expr += n;
+  updScr(expr);
+}
+
+function aop(o) {
+  done = false;
+  if (expr === '' && o !== '-') return;
+  if (expr !== '' && '+-*/%^'.indexOf(expr[expr.length - 1]) !== -1) {
+    expr = expr.substring(0, expr.length - 1);
+  }
+  expr += o;
+  updScr(expr);
+}
+
+function clr() {
+  expr = '';
+  done = false;
+  updScr('0');
+}
+
+function calc() {
+  if (expr === '') return;
+  try {
+    var e2 = expr.replace(/\^/g, '**');
+    var res = Function('"use strict"; return (' + e2 + ')')();
+    if (!isFinite(res)) { updScr('Error'); expr = ''; return; }
+    res = parseFloat(res.toFixed(10));
+    expr = String(res);
+    updScr(expr);
+    done = true;
+  } catch (err) {
+    updScr('Error');
+    expr = '';
+  }
+}
+
+function doLog() {
+  var u = document.getElementById('uid').value.trim();
+  var p = document.getElementById('pwd').value;
+  var ue = document.getElementById('uid-e');
+  var pe = document.getElementById('pwd-e');
+  var mb = document.getElementById('mb');
+  ue.className = 'lerr';
+  pe.className = 'lerr';
+  mb.style.display = 'none';
+
+  var valid = true;
+  if (u === '') { ue.className = 'lerr show'; valid = false; }
+  if (p.length < 6) { pe.className = 'lerr show'; valid = false; }
+  if (!valid) return;
+
+  mb.style.display = 'block';
+  if (u === 'admin' && p === 'admin123') {
+    mb.className = 'msg-box success-msg';
+    mb.textContent = 'Login successful! Welcome back, ' + u + '.';
+  } else {
+    mb.className = 'msg-box error-msg';
+    mb.textContent = 'Login failed. Username or password is incorrect.';
+  }
+}
+
+function doRst() {
+  document.getElementById('uid').value = '';
+  document.getElementById('pwd').value = '';
+  document.getElementById('uid-e').className = 'lerr';
+  document.getElementById('pwd-e').className = 'lerr';
+  var mb = document.getElementById('mb');
+  mb.style.display = 'none';
+  mb.className = 'msg-box';
+}
+</script>
+</body>
+</html>
